@@ -1,0 +1,13 @@
+name,value,unit,basis,source
+contact_area,16,cm2,data,Miranda and Schaffner 2016 food contact area
+lab_surface_load,400000,CFU_per_cm2,data_derived,10000000 CFU per 25 cm2 surface in Miranda and Schaffner 2016
+typical_fomite_load,100,CFU_per_cm2,data,meta-analysis average aerobic bacteria on fomites reported by Reynolds and coauthors 2015
+clean_surface_load,5,CFU_per_cm2,data,hygiene standard at or below 5 CFU per cm2 for aerobic bacteria on hard surfaces
+dirty_floor_load,1000,CFU_per_cm2,assumed,ten times the fomite average as a stress case
+illness_id50,36,CFU,data,Teunis and coauthors 2010 Salmonella outbreak dose response illness ID50
+infection_id50,7,CFU,data,Teunis and coauthors 2010 Salmonella outbreak dose response infection ID50
+volunteer_id50,10000,CFU,data_lower_bound,human volunteer Salmonella studies generate ID50 above 10000 CFU as summarised by Teunis and coauthors 2010
+pathogen_fraction_low,0.00001,fraction,assumed,one pathogen cell per 100000 floor bacteria
+pathogen_fraction_mid,0.001,fraction,assumed,one pathogen cell per 1000 floor bacteria
+pathogen_fraction_high,0.01,fraction,assumed,one pathogen cell per 100 floor bacteria
+short_contact_time,0.5,s,assumed,representative value for the under 1 s condition
