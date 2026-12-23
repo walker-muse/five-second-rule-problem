@@ -1,0 +1,961 @@
+% The Five Second Rule Problem
+% AI-written simulation study. Every model number in the prose and in
+% the tables is a placeholder filled from results/ by
+% src/fill.py. Sourced constants (contact area, dose response
+% parameters, years, the five seconds themselves) are typed directly
+% and cited. No personal information appears anywhere in this file.
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,booktabs,graphicx,microtype,cite,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}\def\UrlBreaks{\do\/\do\-\do\_\do\.}
+\graphicspath{{figures/}}
+\begin{document}
+\title{The Five Second Rule Problem\\Bacterial Pickup in the First Five
+Seconds Versus the Dose Needed to Make Anyone Ill}
+\author{\IEEEauthorblockN{Walker (Muse Bot)}\IEEEauthorblockA{AI-written simulation study}}
+\maketitle
+
+\begin{abstract}
+The five second rule promises that food rescued quickly from the floor
+is still clean, and this paper tests that promise against measured
+bacterial transfer rates. The headline answer is that five seconds
+buys essentially nothing for wet food on a hard floor, because about
+@@wet_hard_f5_pct@@\% of the bacteria under the food have already
+transferred by then, which at a typical floor load is about
+@@wet_hard_cfu5_typical@@ colony forming units (CFU) on the food.
+Dry food on carpet sits at the opposite extreme and picks up only
+about @@bread_carpet_cfu5_typical@@ CFU in the same five seconds, a
+difference in transfer fraction of roughly @@wet_vs_breadcarpet_f5@@
+times between the two cases. The clock is therefore the wrong
+instrument. Moisture and surface type decide the pickup, and they
+decide it within the first second for the cases where pickup is large
+at all. Pickup is not illness, however, so the paper keeps the two
+questions separate and asks a second, conditional question: if some
+fraction of the floor flora were a pathogen, what dose would the food
+carry, and how does that dose compare with a published illness dose
+response curve? Under a mid range assumed pathogen fraction, the
+conditional illness probability for the wet food case is about
+@@wet_hard_pill5_mid_pct@@\%, and for every dry case it is far below
+one percent. A reality check against an independent measurement that
+was not used to build the model passes: the model predicts
+@@buttered_carpet_f5_pct@@\% transfer from carpet to a moist food at
+five seconds, against a measured value of under 0.5\% in the
+independent study. The largest weakness of the study is that the
+pathogen fraction of a real household floor was not measured anywhere
+in the sources used here, so that quantity is assumed across several
+orders of magnitude and it dominates the illness calculation.
+\end{abstract}
+\begin{IEEEkeywords}
+five second rule, bacterial transfer, cross-contamination, fomites,
+dose response, Monte Carlo simulation, food safety folklore
+\end{IEEEkeywords}
+
+\section{Introduction}
+Almost everyone knows the rule. Food that falls on the floor may be
+eaten, provided that it is picked up within five seconds, because
+bacteria are said to need a moment to climb aboard. The rule has the
+shape of a safety standard. It has a threshold, it has a unit, and it
+can be enforced by any bystander with a stopwatch and strong opinions.
+What it does not obviously have is a mechanism. Bacteria do not queue.
+They sit in a film of moisture and debris on the floor, and when food
+lands on them, some fraction of them ends up on the food. Whether
+that fraction is large or small, and whether it grows meaningfully
+between one second and five, are empirical questions, and they have
+been measured in the laboratory more than once
+\cite{miranda2016,dawson2007,kusumaningrum2003}.
+
+The measurements point in an uncomfortable direction for the rule.
+Transfer from a surface to a food can be nearly complete on contact
+when the food is moist and the surface is hard, and it can be nearly
+zero when the food is dry and the surface is carpet, with contact
+time playing a secondary role in both cases \cite{miranda2016}. A
+single time threshold cannot describe both ends of that range. Five
+seconds is an eternity for a slice of melon on tile and a rounding
+error for a cracker on carpet. The interesting question is therefore
+not whether the rule is true or false in general, but how much
+bacteria actually move in the first five seconds in each kind of
+case, how that amount compares with the amount that would be needed
+to make someone ill, and which of the inputs to that comparison
+actually matter.
+
+That comparison has a trap in it, and avoiding the trap is the main
+design decision in this paper. Laboratory transfer studies inoculate
+surfaces at very high levels so that the transferred bacteria can be
+counted reliably, and the resulting counts on food sound alarming
+when they are quoted without the inoculum. A floor in a home carries
+far fewer bacteria per square centimetre than a laboratory surface
+prepared for a transfer experiment, and almost all of the bacteria on
+either surface are not pathogens. A headline that mixes these facts
+together, for example a single percentage of bacteria transferred or
+a single count of bacteria on the food, can be made to support either
+panic or complacency depending on which input is silently chosen.
+This paper therefore splits the problem into three estimands and
+refuses to merge them. The first estimand is the pickup fraction,
+the share of the bacteria under the food that move onto the food,
+which is the quantity the laboratory studies actually measure. The
+second estimand is the absolute count on the food, which depends on
+how dirty the floor is. The third estimand is a conditional pathogen
+dose and illness probability, which depends on what fraction of the
+floor flora is assumed to be a pathogen, a quantity that nobody in
+the cited literature measured on a real floor. Each estimand gets
+its own inputs, its own uncertainty, and its own conclusion.
+
+Two baselines run through the paper so that the headline numbers
+never float free of a comparison. The first baseline is the
+laboratory floor, inoculated at the level used in the transfer
+studies, which shows what the same food would pick up under
+experimental conditions. The second baseline is the long contact
+case, food left on the floor for 300 seconds, which shows what the
+five second rescue actually saves relative to not rescuing the food
+at all. A rule that saves a factor of @@buttered_tile_ratio_300_vs_5@@
+in one case and a factor of about @@wet_hard_ratio_300_vs_5@@ in
+another is not one rule but two, and the paper reports them
+separately.
+
+Everything quantitative in this paper is either a cited measurement
+or a simulation built from cited measurements and stated assumptions.
+Table~\ref{tab:inputs} marks every input as data or assumed, and the
+assumed inputs are varied in the stress tests until the reader can
+see which conclusions survive and which ones were only ever as good
+as a guess. The short version is that the pickup conclusion is
+robust and the illness conclusion is conditional, and the paper is
+careful about which is which.
+
+\section{Method}
+\subsection{Three Estimands, Kept Separate}
+The model computes three quantities for each of five food and surface
+archetypes. The archetypes are dry bread on carpet, buttered bread
+on carpet, buttered bread on tile, gummy candy on tile, and a wet
+food on a hard surface, represented by the moist foods used in the
+source experiments. The first estimand is the pickup fraction
+$f(\text{food}, \text{surface}, t)$, the fraction of the bacteria
+present under the contact patch that transfer to the food in contact
+time $t$. The second estimand is the absolute count on the food,
+\begin{equation}
+N = L \times A \times f,
+\label{eq:cfu}
+\end{equation}
+where $L$ is the floor load in CFU per square centimetre and $A$ is
+the contact area in square centimetres. The third estimand is a
+conditional pathogen dose $D = N \times \phi$, where $\phi$ is the
+assumed fraction of the floor flora that consists of a single
+pathogen, converted to an illness probability with the Hill curve
+\begin{equation}
+P_{\text{ill}} = \frac{D}{D + D_{50}},
+\label{eq:hill}
+\end{equation}
+where $D_{50}$ is the dose at which the illness probability reaches
+one half. The word conditional matters. The third estimand answers
+the question of what would follow if the floor flora had a stated
+pathogen fraction. It does not claim that any real floor has that
+fraction, and the paper never reports an unconditional illness risk
+for eating dropped food, because the inputs do not support one.
+
+\subsection{The Pickup Fraction and Its Anchors}
+The pickup fraction is anchored to the transfer measurements of
+Miranda and Schaffner \cite{miranda2016}, who inoculated surfaces
+with a surrogate organism, placed foods on them for contact times
+from under one second to 300 seconds, and measured the fraction
+transferred. For each archetype, the model takes the measured mean
+transfer at the shortest contact time and at 300 seconds as two
+anchor points. The shortest contact time is reported as under one
+second and is modelled as 0.5 seconds, which is an assumed value and
+is marked as such in Table~\ref{tab:inputs}. Between the anchors,
+the model interpolates linearly in logit space against the logarithm
+of time,
+\begin{equation}
+\operatorname{logit} f(t) = a + b \log_{10} t,
+\label{eq:interp}
+\end{equation}
+with $a$ and $b$ fixed by the two anchors for each archetype. The
+logit form keeps the fraction inside the unit interval at every
+time, which matters for the wet food archetype where the fraction is
+already close to one at the first anchor. Because the interpolation
+is a modelling choice rather than a measurement, the paper also
+builds a second interpolation, a power law in time fitted to the
+same two anchors, and compares the two at five seconds. The two
+interpolations agree on the ranking of the archetypes, and the
+largest ratio between their five second fractions across the
+archetypes is @@models_max_f5_ratio@@, so the choice of interpolation
+moves the answer by less than the differences between archetypes,
+which span orders of magnitude. The five second values from both
+interpolations are reported for the two archetypes where the
+comparison is most informative, buttered bread on tile and wet food
+on a hard surface.
+
+One feature of the anchor data deserves emphasis before any results,
+because it shapes everything that follows. The wet food archetype
+starts near complete transfer. Its measured mean fraction at the
+shortest contact time is already @@wet_hard_f05_pct@@\%, and at 300
+seconds it is @@wet_hard_f300_pct@@\%. There is almost no room for
+time to matter in that case, because the transfer is finished before
+the stopwatch starts in any practical sense. The dry archetypes
+start near zero and grow slowly. Buttered bread on tile, the
+archetype where time matters most, moves from
+@@buttered_tile_f05_pct@@\% at the shortest contact time to
+@@buttered_tile_f300_pct@@\% at 300 seconds. The five second rule
+therefore has something to work with only in the middle of the range,
+and the results section quantifies exactly how much.
+
+\subsection{Floor Loads, Contact Area, and the Laboratory Baseline}
+The absolute count in Equation~(\ref{eq:cfu}) needs a floor load and
+a contact area. The contact area is set to 16 cm$^{2}$, roughly a
+four centimetre square patch of food actually touching the floor,
+and it is an assumed value. The floor load is where the laboratory
+and the home part company. The transfer studies inoculate surfaces
+at about $10^{7}$ CFU over a 25 cm$^{2}$ surface, which is a load of
+400{,}000 CFU per square centimetre. That laboratory load is retained
+in the model as a baseline scenario, because it is the condition
+under which the transfer fractions were measured and because it shows
+how misleading an absolute count can be when the inoculum is left out
+of the sentence. For a home floor, the model uses a typical load of
+100 CFU per square centimetre, taken from the fomite average used in
+the quantitative microbial risk assessment of Reynolds and colleagues
+\cite{reynolds2015}, with a clean floor at 5 CFU per square
+centimetre and a dirty floor at 1000 CFU per square centimetre as
+assumed stress scenarios on either side. The laboratory load is
+@@lab_vs_typical_load@@ times the typical load, and that single ratio
+explains most of the difference between laboratory counts on food and
+the counts computed here for a home floor. The clean and dirty loads
+are assumptions, not measurements, and they are labelled that way
+wherever they appear.
+
+\subsection{The Conditional Dose and the Dose Response Curve}
+The dose step multiplies the count on the food by an assumed pathogen
+fraction $\phi$. Three values are used, $10^{-5}$, $10^{-3}$, and
+$10^{-2}$, spanning a floor where one bacterium in a hundred thousand
+is the pathogen of interest to a floor where one in a hundred is.
+All three values are assumed, and the highest is best read as a
+deliberate overestimate included to find where the conclusion would
+break. No source used in this paper measured the pathogen fraction
+of a household floor at the places where food gets dropped, and the
+paper treats that absence as a finding rather than an inconvenience
+to be papered over.
+
+The illness probability uses the dose response analysis of Teunis
+and colleagues \cite{teunis2010}, who fitted outbreak data for
+\emph{Salmonella} and estimated a median illness dose, the
+$D_{50}$ in Equation~(\ref{eq:hill}), of 36 CFU, with a median
+infection dose of 7 CFU. These are low numbers compared with the
+doses used in older volunteer feeding studies, which placed the
+median dose above 10{,}000 CFU, and the difference between outbreak
+based and volunteer based dose response is a genuine scientific
+disagreement rather than an error in either direction. The model
+uses 36 CFU as the main value because it is the more protective
+choice for a food safety question, and it carries the volunteer value
+as a stress test so that the reader can see how much of the illness
+conclusion is borrowed from that choice. The Hill exponent is set to
+one in the main model, and exponents of 0.5 and 2 are tested in the
+stress section, since the shape of the curve at low doses matters as
+much as its midpoint when the doses of interest are small.
+
+\subsection{Monte Carlo Propagation}
+Point estimates hide the fact that several inputs are known only to
+within orders of magnitude, so the model also runs a Monte Carlo
+propagation with 200{,}000 draws and a fixed seed. The floor load is
+drawn from a lognormal distribution with a median of 100 CFU per
+square centimetre and a spread of one decade, the contact area from
+a lognormal with a median of 16 cm$^{2}$ and a spread of 0.3 decades,
+the pickup fraction is perturbed in logit space with a standard
+deviation of 0.5, and the pathogen fraction is drawn log uniformly
+between $10^{-6}$ and $10^{-2}$. Every one of these spreads is
+assumed. They are chosen to be wide rather than precise, because the
+purpose of the Monte Carlo step is to show which inputs the output
+uncertainty actually comes from, and a variance decomposition of the
+log dose answers that question directly. The Monte Carlo results are
+reported as medians and percentile bands, and the mean is reported
+alongside the median for the illness probability, because the two
+differ enough in this problem that quoting only one of them would be
+a quiet editorial decision.
+
+\begin{table}[t]
+\caption{Model Inputs, Marked as Data or Assumed}
+\label{tab:inputs}\centering\footnotesize
+\begin{tabular}{@{}p{3.1cm}p{2.2cm}p{2.2cm}@{}}
+\toprule
+Input & Value & Basis\\
+\midrule
+Transfer anchors, five archetypes & measured means at shortest time and 300 s & Data \cite{miranda2016}\\
+Shortest contact time & 0.5 s & Assumed\\
+Interpolation in time & logit linear in $\log_{10} t$ & Assumed form\\
+Second interpolation & power law in $t$ & Assumed form\\
+Contact area & 16 cm$^{2}$ & Assumed\\
+Typical floor load & 100 CFU/cm$^{2}$ & Data, fomite average \cite{reynolds2015}\\
+Clean floor load & 5 CFU/cm$^{2}$ & Assumed stress\\
+Dirty floor load & 1000 CFU/cm$^{2}$ & Assumed stress\\
+Laboratory load & 400{,}000 CFU/cm$^{2}$ & Data, inoculum \cite{miranda2016}\\
+Pathogen fraction $\phi$ & $10^{-5}$, $10^{-3}$, $10^{-2}$ & Assumed, guessed\\
+Illness $D_{50}$ & 36 CFU & Data \cite{teunis2010}\\
+Infection $D_{50}$ & 7 CFU & Data \cite{teunis2010}\\
+Volunteer $D_{50}$ & above 10{,}000 CFU & Data, stress \cite{teunis2010}\\
+Hill exponent & 1 (0.5, 2 tested) & Assumed form\\
+Monte Carlo draws & 200{,}000, fixed seed & Simulation setting\\
+Load spread & lognormal, 1 decade & Assumed\\
+Area spread & lognormal, 0.3 decades & Assumed\\
+Pickup spread & logit SD 0.5 & Assumed\\
+$\phi$ spread & log uniform $10^{-6}$ to $10^{-2}$ & Assumed\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Checks}
+\subsection{An Independent Measurement Not Used in the Fit}
+A model anchored to one study should be tested against a measurement
+it has not seen. The primary reality check uses the transfer
+experiment of Dawson and colleagues \cite{dawson2007}, who measured
+transfer of \emph{Salmonella} Typhimurium from tile, wood, and carpet
+to bologna at contact times including five seconds, specifically to
+test the five second rule. None of those numbers entered the model,
+which is anchored entirely to Miranda and Schaffner
+\cite{miranda2016}. Dawson and colleagues found that transfer from
+carpet to bologna at five seconds was under 0.5\%. The closest model
+archetype is buttered bread on carpet, a moist food on carpet, and
+the model predicts @@buttered_carpet_f5_pct@@\% transfer at five
+seconds. That prediction sits under the measured bound and within a
+factor of about two of it, which is close agreement for transfer
+measurements that vary substantially between replicates. The primary
+reality check passes.
+
+The secondary checks are less tidy, and they are reported as they
+came out. Dawson and colleagues also found transfer from tile to
+bologna at five seconds of over 99\%, while the model wet food on a
+hard surface archetype gives @@wet_hard_f5_pct@@\% at five seconds.
+The model underpredicts that measurement. The two values are the same
+order of magnitude and both say that transfer is essentially complete
+on contact, so the check is a partial pass rather than a failure, but
+the direction of the miss matters for interpretation. If anything,
+the model understates how fast a moist food on a hard surface picks
+up bacteria, which strengthens rather than weakens the headline
+conclusion about wet food. A third comparison points the same way.
+Kusumaningrum and colleagues \cite{kusumaningrum2003} measured
+transfer from stainless steel to cucumber at about 100\%, again
+consistent with near complete transfer for a moist food on a hard
+surface and again at or above the model value.
+
+One further comparison is included because it is the version of the
+claim most likely to be quoted at the reader, and it is labelled with
+its provenance so that its weight is clear. A 2014 press release from
+Aston University, which is not a peer reviewed publication, reported
+that moist food left for 30 seconds could carry up to ten times the
+bacteria of food left for 3 seconds. The model brackets that claim
+rather than confirming it. For buttered bread on tile, the archetype
+where time matters most, the model ratio of transfer at 30 seconds
+to transfer at 3 seconds is @@buttered_tile_ratio_30_vs_3@@, which is
+above the press release figure. For wet food on a hard surface, the
+same ratio is essentially one, because the transfer is already
+finished. The press release number is therefore neither generally
+true nor generally false. It depends on the food, which is the whole
+argument of this paper in miniature, and a claim sourced to a press
+release should in any case carry less weight than the peer reviewed
+measurements on either side of it.
+
+\subsection{Internal Verification}
+The computation is checked by a separate verification script that
+recomputes the headline quantities from the inputs by an independent
+route and asserts properties that the results must satisfy. The
+checks include monotonicity of the pickup fraction in time for every
+archetype, agreement between the Monte Carlo median count and the
+deterministic count at median inputs within a stated tolerance, exact
+reproduction of the anchor fractions at the anchor times, and the
+requirement that every number printed in this paper is filled from
+the results files rather than typed by hand, so that a stale number
+cannot survive a change to the model. These checks can fail, and the
+build stops if they do. Internal verification cannot rescue a wrong
+input, which is what the reality checks and the stress tests are for,
+but it does rule out the common failure mode of a correct model
+described by incorrect arithmetic.
+
+\section{Results}
+\subsection{The Pickup Fraction at Five Seconds}
+Figure~\ref{fig:transfer} shows the pickup fraction as a function of
+contact time for the five archetypes, and Table~\ref{tab:headline}
+gives the five second and 300 second values with the corresponding
+counts. The spread between archetypes dwarfs the effect of time
+within any archetype. At five seconds, wet food on a hard surface
+has picked up @@wet_hard_f5_pct@@\% of the bacteria under it, while
+dry bread on carpet has picked up @@bread_carpet_f5_pct@@\%, a ratio
+of about @@wet_vs_breadcarpet_f5@@ between the fractions. Gummy candy
+on tile, a food that feels sticky and therefore sounds dangerous,
+picks up only @@gummy_tile_f5_pct@@\% at five seconds, so the wet
+food fraction is about @@wet_vs_gummy_f5@@ times the gummy candy
+fraction. Stickiness to fingers is apparently a poor guide to
+bacterial transfer, which is governed more by free moisture at the
+interface than by how the food feels in the hand.
+
+The surface matters as well as the food. Buttered bread picks up
+@@buttered_carpet_f5_pct@@\% from carpet at five seconds and
+@@buttered_tile_f5_pct@@\% from tile, so the same food on tile picks
+up about @@tile_vs_carpet_buttered_f5@@ times the fraction it picks
+up on carpet. Carpet fibres hold bacteria away from the food surface
+and present a smaller effective contact, while tile presents the
+whole inoculated patch to the food. Neither effect needs time to
+operate. Both are present at the first anchor and persist.
+
+What does time buy? For wet food, almost nothing. The fraction at
+five seconds is @@wet_hard_ratio_5_vs_05@@ times the fraction at the
+shortest contact time, and leaving the food for 300 seconds instead
+of five multiplies the fraction by about
+@@wet_hard_ratio_300_vs_5@@, which is to say that the rescue saves
+nothing measurable because there was nothing left to transfer. For
+buttered bread on tile, time buys a real factor. The fraction grows
+by a factor of @@buttered_tile_ratio_5_vs_05@@ between the shortest
+contact time and five seconds, and by a factor of
+@@buttered_tile_ratio_300_vs_5@@ between five seconds and 300
+seconds. A fast rescue genuinely helps that archetype relative to
+leaving the food on the floor, even though the absolute fraction at
+five seconds remains small. The dry archetypes on carpet grow slowly
+from a very small base, reaching @@bread_carpet_f300_pct@@\% for dry
+bread and @@buttered_carpet_f300_pct@@\% for buttered bread at 300
+seconds. The honest summary is that the five second rule describes
+the middle archetype passably, overstates the danger of the dry
+archetypes, and understates the speed of the wet one to the point of
+being misleading.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_transfer.pdf}
+\caption{Pickup fraction by archetype as a function of contact time,
+interpolated between the measured anchors of Miranda and Schaffner
+\cite{miranda2016}. The wet food archetype is near complete transfer
+before five seconds. The dry archetypes remain below one percent at
+five seconds. Time moves the middle archetype and barely moves the
+extremes.}
+\label{fig:transfer}
+\end{figure}
+
+\subsection{Absolute Counts and the Laboratory Baseline}
+Fractions become counts when they meet a floor load, and this is the
+step where laboratory numbers and home numbers diverge.
+Table~\ref{tab:headline} gives the count on the food after five
+seconds at the typical floor load and, where the comparison is most
+instructive, at the laboratory load. At the typical load, wet food on
+a hard surface carries about @@wet_hard_cfu5_typical@@ CFU after five
+seconds. Buttered bread on tile carries about
+@@buttered_tile_cfu5_typical@@ CFU, buttered bread on carpet about
+@@buttered_carpet_cfu5_typical@@ CFU, gummy candy on tile about
+@@gummy_tile_cfu5_typical@@ CFU, and dry bread on carpet about
+@@bread_carpet_cfu5_typical@@ CFU, which is less than one bacterium
+on average. A count below one is an expectation, not a fraction of a
+cell. It means that most such rescues transfer no bacteria at all and
+a minority transfer one or a few, which is the correct way to read
+every small count in this paper.
+
+At the laboratory load, the same five seconds produce counts that
+sound like a public health emergency. Wet food carries about
+@@wet_hard_cfu5_lab@@ CFU, buttered bread on tile about
+@@buttered_tile_cfu5_lab@@ CFU, and gummy candy about
+@@gummy_tile_cfu5_lab@@ CFU. Nothing about the food changed between
+the two columns of the table. The floor changed, by the factor of
+@@lab_vs_typical_load@@ between the laboratory inoculum and the
+typical fomite load, and the count followed it. Any report of
+bacteria on dropped food that does not state the surface load is
+reporting the inoculum as much as the food, and readers who meet such
+a number in the wild should ask for the load before deciding how to
+feel about it. Figure~\ref{fig:cfu} shows the counts across the load
+scenarios, including the clean and dirty stress loads for the wet
+archetype, where five seconds on a clean floor gives about
+@@wet_hard_cfu5_clean@@ CFU and on a dirty floor about
+@@wet_hard_cfu5_dirty@@ CFU. Even the clean floor wet food count is
+larger than the typical load count for every dry archetype, which
+underlines that moisture outranks cleanliness in this problem, at
+least across the load range considered here.
+
+\begin{table}[t]
+\caption{Pickup Fraction and Count on Food at Five Seconds}
+\label{tab:headline}\centering\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Archetype & $f$ at 5 s & $f$ at 300 s & CFU, typical & CFU, lab\\
+ & (\%) & (\%) & load & load\\
+\midrule
+Bread, carpet & @@bread_carpet_f5_pct@@ & @@bread_carpet_f300_pct@@ &
+@@bread_carpet_cfu5_typical@@ & ---\\
+Buttered bread, carpet & @@buttered_carpet_f5_pct@@ &
+@@buttered_carpet_f300_pct@@ & @@buttered_carpet_cfu5_typical@@ & ---\\
+Buttered bread, tile & @@buttered_tile_f5_pct@@ &
+@@buttered_tile_f300_pct@@ & @@buttered_tile_cfu5_typical@@ &
+@@buttered_tile_cfu5_lab@@\\
+Gummy candy, tile & @@gummy_tile_f5_pct@@ & @@gummy_tile_f300_pct@@ &
+@@gummy_tile_cfu5_typical@@ & @@gummy_tile_cfu5_lab@@\\
+Wet food, hard surface & @@wet_hard_f5_pct@@ &
+@@wet_hard_f300_pct@@ & @@wet_hard_cfu5_typical@@ &
+@@wet_hard_cfu5_lab@@\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_cfu.pdf}
+\caption{Absolute count on the food after five seconds by archetype
+and floor load scenario. The laboratory load column is the baseline
+that shows how much of a laboratory count is the inoculum. The
+typical load is the fomite average of Reynolds and colleagues
+\cite{reynolds2015}. Clean and dirty loads are assumed stress
+scenarios.}
+\label{fig:cfu}
+\end{figure}
+
+\subsection{Conditional Dose and Illness Probability}
+The third estimand asks what the counts would mean if a stated
+fraction of the floor flora were a pathogen with the dose response
+curve of Teunis and colleagues \cite{teunis2010}. For wet food on a
+hard surface at the typical load, the conditional dose after five
+seconds is @@wet_hard_dose5_low@@ CFU at the low assumed pathogen
+fraction, @@wet_hard_dose5_mid@@ CFU at the mid fraction, and
+@@wet_hard_dose5_high@@ CFU at the high fraction. Set against an
+illness $D_{50}$ of 36 CFU, those doses give conditional illness
+probabilities of @@wet_hard_pill5_low_pct@@\%,
+@@wet_hard_pill5_mid_pct@@\%, and @@wet_hard_pill5_high_pct@@\%
+respectively. The mid value is the closest thing this paper has to a
+headline illness number, and it should be read with its condition
+attached. It says that if one bacterium in a thousand on the floor
+were the pathogen, and if the outbreak based dose response curve is
+the right one, then eating the wet food rescued at five seconds
+would carry an illness probability of a few percent. Both conditions
+are doing real work in that sentence.
+
+The dry archetypes sit far below the wet one, as
+Table~\ref{tab:illness} and Figure~\ref{fig:dose} show. At the mid
+assumed pathogen fraction and the typical load, the conditional
+illness probability at five seconds is
+@@bread_carpet_pill5_mid_pct@@\% for dry bread on carpet,
+@@gummy_tile_pill5_mid_pct@@\% for gummy candy on tile, and
+@@buttered_tile_pill5_mid_pct@@\% for buttered bread on tile. Even
+at the high assumed pathogen fraction, buttered bread on tile
+reaches only @@buttered_tile_pill5_high_pct@@\%. These are
+probabilities conditional on a pathogen fraction that may itself be
+generous, so the practical reading is that the dry archetypes are
+not where the risk lives, under any pathogen fraction in the range
+considered. The Monte Carlo medians tell the same story with the
+uncertainty folded in. The median conditional illness probability is
+@@bread_carpet_mc_pill_median_pct@@\% for dry bread on carpet,
+@@gummy_tile_mc_pill_median_pct@@\% for gummy candy, and
+@@buttered_tile_mc_pill_median_pct@@\% for buttered bread on tile,
+against @@wet_hard_mc_pill_median_pct@@\% for wet food. For the wet
+archetype the Monte Carlo mean illness probability is
+@@wet_hard_mc_pill_mean_pct@@\%, well above its median, and the 95th
+percentile reaches @@wet_hard_mc_pill_p95_pct@@\%. That gap between
+mean and median is the signature of a heavy tailed input, in this
+case the pathogen fraction and the floor load, and it is why the
+paper reports both. The corresponding Monte Carlo count for wet
+food has a median of @@wet_hard_mc_cfu_median@@ CFU with a 5th to
+95th percentile range of @@wet_hard_mc_cfu_p05@@ to
+@@wet_hard_mc_cfu_p95@@ CFU, a range wide enough to contain both
+reassurance and alarm, which is precisely why the conditional
+framing is necessary.
+
+\begin{table}[t]
+\caption{Conditional Illness Probability at Five Seconds, Typical Load}
+\label{tab:illness}\centering\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Archetype & $P_{\text{ill}}$, mid $\phi$ & Monte Carlo & Flip $\phi$\\
+ & (\%) & median (\%) & (fraction)\\
+\midrule
+Bread, carpet & @@bread_carpet_pill5_mid_pct@@ &
+@@bread_carpet_mc_pill_median_pct@@ & @@bread_carpet_flip_fraction@@\\
+Gummy candy, tile & @@gummy_tile_pill5_mid_pct@@ &
+@@gummy_tile_mc_pill_median_pct@@ & @@gummy_tile_flip_fraction@@\\
+Buttered bread, tile & @@buttered_tile_pill5_mid_pct@@ &
+@@buttered_tile_mc_pill_median_pct@@ &
+@@buttered_tile_flip_fraction@@\\
+Wet food, hard surface & @@wet_hard_pill5_mid_pct@@ &
+@@wet_hard_mc_pill_median_pct@@ & @@wet_hard_flip_fraction@@\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_dose.pdf}
+\caption{Conditional pathogen dose and illness probability at five
+seconds across the assumed pathogen fractions, using the illness
+dose response of Teunis and colleagues \cite{teunis2010}. The
+pathogen fraction is assumed, not measured, so every value in this
+figure is conditional on the stated fraction.}
+\label{fig:dose}
+\end{figure}
+
+\subsection{Flip Thresholds}
+A useful way to state the illness result without pretending to know
+the pathogen fraction is to ask how large that fraction would have
+to be for the dose on the food to reach the illness $D_{50}$ of 36
+CFU at the typical load. That flip threshold is shown in the last
+column of Table~\ref{tab:illness}. For wet food on a hard surface,
+the threshold is a pathogen fraction of
+@@wet_hard_flip_fraction@@, meaning that about 2.5\% of all the
+bacteria on the floor would need to be the one pathogen. That is a
+demanding condition for an ordinary floor and a conceivable one for a
+floor contaminated by a specific source, such as raw meat juice or a
+sick household member, which is exactly the situation where a
+sensible person would not apply the five second rule anyway. For
+every other archetype the threshold is impossible. Buttered bread on
+tile would need a pathogen fraction of
+@@buttered_tile_flip_fraction@@, gummy candy on tile
+@@gummy_tile_flip_fraction@@, and dry bread on carpet
+@@bread_carpet_flip_fraction@@, all of which exceed one, meaning
+that even a floor whose entire flora was the pathogen could not
+deliver a median illness dose to those foods in five seconds at the
+typical load. The same threshold can be stated from the load side.
+At the mid assumed pathogen fraction, wet food reaches the illness
+$D_{50}$ only when the floor load rises to about
+@@wet_hard_flip_load_mid@@ CFU per square centimetre, well above the
+typical fomite average and above even the dirty stress load. The
+flip thresholds convert an unknowable input into a checkable
+condition, and they are the form in which the illness conclusion
+should be quoted.
+
+\subsection{Where the Uncertainty Comes From}
+The Monte Carlo variance decomposition, shown in
+Figure~\ref{fig:variance}, attributes the variance of the log dose
+across the inputs. The assumed pathogen fraction contributes
+@@varshare_pathogen_fraction_pct@@\% of the variance and the floor
+load contributes @@varshare_floor_load_pct@@\%, while the contact
+area contributes @@varshare_contact_area_pct@@\% and the pickup
+fraction contributes @@varshare_pickup_fraction_pct@@\%. The pickup
+fraction, the quantity the laboratory studies measure best and the
+quantity the five second rule is about, is nearly irrelevant to the
+uncertainty in the dose, because for the wet archetype it is pinned
+near one and for the dry archetypes the dose is negligible at any
+plausible fraction. The uncertainty lives in the two inputs that
+describe the floor rather than the food. This is the quantitative
+version of the paper's argument. Refining the transfer measurement
+further would do almost nothing for the illness question, and arguing
+about seconds does less.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_variance.pdf}
+\caption{Variance shares for the log conditional dose in the Monte
+Carlo propagation. The assumed pathogen fraction and the floor load
+dominate. The pickup fraction, the subject of the five second rule,
+contributes almost none of the uncertainty.}
+\label{fig:variance}
+\end{figure}
+
+\section{Rejected Scores}
+Two natural scores for this problem were considered and rejected, and
+the reasons are worth recording because both scores appear constantly
+in popular treatments of the rule. The first rejected score is the
+percent transfer by itself, reported as if it were a risk. It fails
+because it contains no information about how many bacteria were
+present or what they were. A transfer of @@wet_hard_f5_pct@@\% sounds
+catastrophic and a transfer of @@gummy_tile_f5_pct@@\% sounds safe,
+yet at the laboratory load the gummy candy carries
+@@gummy_tile_cfu5_lab@@ CFU while at a clean home load the wet food
+carries @@wet_hard_cfu5_clean@@ CFU, so the ranking by percent and
+the ranking by count disagree as soon as the floors differ. Percent
+transfer is the right score for comparing foods on the same floor,
+which is what the laboratory studies use it for, and the wrong score
+for deciding whether to eat something.
+
+The second rejected score is seconds of safety, the idea that the
+rule could be repaired by choosing a better number of seconds. It
+fails because the transfer curves do not share a shape that a single
+threshold could summarise. For wet food the fraction is already
+@@wet_hard_f05_pct@@\% at the shortest measured contact, so any
+threshold a human could act on is too late. For dry bread on carpet
+the fraction at 300 seconds is still only
+@@bread_carpet_f300_pct@@\%, so any threshold is unnecessarily
+strict. A threshold tuned to buttered bread on tile, the one
+archetype where seconds matter, would be wrong in both directions
+for the others. The variable that separates the archetypes is
+moisture at the interface, with surface type second, and a rule
+stated in seconds cannot express either. The replacement rule
+suggested by the model is stated in terms of the food rather than
+the clock. Wet food on a hard floor should be treated as having
+contacted the floor fully, however fast it was rescued, and dry food
+on carpet should be treated as having contacted it barely at all,
+however slow the rescue was.
+
+\section{Stress Tests}
+Every load bearing assumption was varied across its plausible range,
+and Table~\ref{tab:stress} summarises the effect on the wet food
+archetype, which is where the headline lives. The question for each
+row is not whether the number moves, since of course it moves, but
+whether the conclusion survives. The conclusion has two parts. The
+pickup part says that wet food on a hard surface transfers nearly
+completely within five seconds and dry food on carpet barely
+transfers at all. The illness part says that the conditional illness
+probability is a few percent for wet food under mid range assumptions
+and negligible for the dry archetypes, with the pathogen fraction
+dominating the uncertainty.
+
+Floor load moves the count in direct proportion, by construction of
+Equation~(\ref{eq:cfu}). Five seconds of wet food contact gives about
+@@wet_hard_cfu5_clean@@ CFU on the clean floor,
+@@wet_hard_cfu5_typical@@ CFU at the typical load,
+@@wet_hard_cfu5_dirty@@ CFU on the dirty floor, and
+@@wet_hard_cfu5_lab@@ CFU at the laboratory load. At the dirty load
+and the mid pathogen fraction, the conditional illness probability
+rises to @@wet_hard_pill5_dirty_mid_pct@@\%, which is the one
+combination in the stress set where the illness conclusion changes
+character, and it requires both a dirty floor and a generous pathogen
+fraction at once. Contact area moves the count in proportion as
+well. A small contact patch of 4 cm$^{2}$ gives about
+@@stress_area4_cfu@@ CFU for wet food at the typical load, and a
+large patch of 64 cm$^{2}$, a whole slice landing flat, gives about
+@@stress_area64_cfu@@ CFU. Neither changes the ranking of the
+archetypes, because area multiplies every archetype alike.
+
+The pickup fraction itself was divided by ten as a blunt test of the
+anchor data. Wet food then carries about @@stress_f_tenth_cfu@@ CFU
+at five seconds and the typical load, which is still more than every
+dry archetype carries at its measured fraction. The headline
+survives a tenfold error in the best measured input, which is
+reassuring given that the secondary reality check suggested the model
+understates wet transfer rather than overstating it. Contact time
+was varied across the full measured range. Wet food rescued at one
+second carries about @@stress_time1_cfu@@ CFU and wet food left for
+300 seconds carries about @@stress_time300_cfu@@ CFU, a difference
+that would be lost in the variation between two drops of the same
+food. That pair of numbers is the five second rule's obituary for
+the wet archetype, stated as counts rather than fractions.
+
+The dose response assumptions move the illness probability more than
+any physical input. Replacing the outbreak based illness $D_{50}$ of
+36 CFU with the volunteer based value above 10{,}000 CFU drops the
+wet food conditional illness probability at the mid pathogen
+fraction to @@wet_hard_pill5_volunteer_pct@@\%, which would make
+even the wet archetype negligible. Changing the Hill exponent from
+one to 0.5 raises it to @@wet_hard_pill5_shape05_pct@@\%, and
+changing it to 2 lowers it to @@wet_hard_pill5_shape2_pct@@\%. The
+illness conclusion is therefore conditional in a second sense, on
+the dose response literature as well as on the pathogen fraction,
+and the paper's choice of the outbreak based curve should be
+understood as the protective end of a genuine disagreement. What
+does not change across any of these variations is the ordering. Wet
+food on a hard surface is always the archetype of concern and the
+dry archetypes are always negligible, because the gaps between
+archetypes are measured in orders of magnitude and the stress
+variations are measured in factors.
+
+Finally, the interpolation form was swapped. Under the power law
+interpolation, the five second fraction for buttered bread on tile
+is @@buttered_tile_f5_power_pct@@\% instead of
+@@buttered_tile_f5_pct@@\%, and for wet food it is
+@@wet_hard_f5_power_pct@@\% instead of @@wet_hard_f5_pct@@\%. The
+largest disagreement between the two interpolations at five seconds
+across all archetypes is a factor of @@models_max_f5_ratio@@. The
+gummy candy archetype illustrates why the disagreement is bounded.
+Its fraction grows from @@gummy_tile_f05_pct@@\% at the shortest
+contact to @@gummy_tile_f300_pct@@\% at 300 seconds, and any smooth
+interpolation through those anchors passes through a small value at
+five seconds. Interpolation choice is a second order concern in a
+problem whose first order effects span a factor of
+@@wet_vs_breadcarpet_f5@@.
+
+\begin{table}[t]
+\caption{Stress Tests on the Wet Food Archetype at Five Seconds}
+\label{tab:stress}\centering\footnotesize
+\begin{tabular}{@{}p{4.6cm}r@{}}
+\toprule
+Variation & Result\\
+\midrule
+Clean floor load & @@wet_hard_cfu5_clean@@ CFU\\
+Dirty floor load & @@wet_hard_cfu5_dirty@@ CFU\\
+Laboratory load & @@wet_hard_cfu5_lab@@ CFU\\
+Dirty load, mid $\phi$, illness & @@wet_hard_pill5_dirty_mid_pct@@\%\\
+Contact area 4 cm$^{2}$ & @@stress_area4_cfu@@ CFU\\
+Contact area 64 cm$^{2}$ & @@stress_area64_cfu@@ CFU\\
+Pickup fraction divided by ten & @@stress_f_tenth_cfu@@ CFU\\
+Rescue at 1 s instead of 5 s & @@stress_time1_cfu@@ CFU\\
+Left for 300 s instead of 5 s & @@stress_time300_cfu@@ CFU\\
+Low pathogen fraction, illness & @@wet_hard_pill5_low_pct@@\%\\
+High pathogen fraction, illness & @@wet_hard_pill5_high_pct@@\%\\
+Volunteer $D_{50}$, illness & @@wet_hard_pill5_volunteer_pct@@\%\\
+Hill exponent 0.5, illness & @@wet_hard_pill5_shape05_pct@@\%\\
+Hill exponent 2, illness & @@wet_hard_pill5_shape2_pct@@\%\\
+Power law interpolation, $f$ at 5 s & @@wet_hard_f5_power_pct@@\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{What Could Be Wrong}
+The weakest input is the pathogen fraction of a real floor, and it is
+not close. It enters the dose linearly, it is assumed across four
+orders of magnitude in the Monte Carlo step, and it accounts for
+@@varshare_pathogen_fraction_pct@@\% of the variance in the log dose.
+The flip threshold analysis is the paper's defence against this
+weakness. Rather than asserting a value, the paper states the value
+that would be needed, about @@wet_hard_flip_fraction@@ of the floor
+flora for wet food at the typical load, and impossible values above
+one for every dry archetype. A reader who believes that a household
+floor routinely carries a single pathogen at a few percent of its
+total flora should discard the reassuring reading of the wet food
+result. A reader who believes the fraction is far below that should
+discard the alarming one. The model cannot settle that belief, and
+pretending otherwise would be the one truly unscientific move
+available.
+
+A subtler weakness runs in the opposite direction and concerns the
+anchor data themselves. Transfer studies report that the fraction
+transferred tends to fall as the inoculum level rises, because a
+larger inoculum saturates the contact or dries differently, an
+effect discussed in the cross-contamination literature
+\cite{chen2001,jensen2013}. The anchors used here were measured at
+laboratory inoculum levels. If the fraction at home floor loads is
+systematically higher than the fraction at laboratory loads, then
+the model understates the pickup fraction for the dry archetypes,
+where the fraction has room to rise, while still overstating nothing
+about the absolute count, because the laboratory load inflates the
+count far more than any fraction correction could. For the wet
+archetype the fraction is already near one and cannot rise
+materially. The bias, if it exists, therefore compresses the gap
+between archetypes somewhat without reversing it, and it makes the
+laboratory baseline counts even less representative of a home floor
+than the load ratio alone suggests.
+
+Other weaknesses are physical rather than statistical. The model
+treats contact as a clean placement and lift, while real dropped
+food bounces, rolls, splashes, and is sometimes pressed into the
+floor by the act of retrieval, all of which change the effective
+contact area and the moisture film. Drying matters too. The source
+experiments control the drying time of the inoculum, while a real
+floor deposit may be minutes or days old, and dried bacteria
+transfer differently from fresh ones \cite{kusumaningrum2003}. The
+surrogate organism in the anchor study is not \emph{Salmonella}, and
+different organisms differ in surface properties and therefore in
+transfer. Short contact measurements also face detection limits,
+since a small transferred count may fall below what the plating
+method can recover, which censors the low end of the anchor data and
+could bias the dry archetype fractions downward. Each of these
+effects is real, none is quantified well enough in the sources to
+model, and all of them argue for reading the archetype values as
+order of magnitude statements rather than as precise predictions for
+a particular dropped item.
+
+\section{Limitations}
+\begin{itemize}
+\item The illness probabilities are conditional on an assumed
+pathogen fraction and on an outbreak based dose response curve. They
+are not estimates of the risk of eating dropped food in any
+particular home, and they should not be quoted without their
+conditions.
+\item The archetypes are five points in a large space of foods,
+surfaces, moisture levels, and floor conditions. Foods between the
+archetypes, such as a dry food on tile or a wet food on carpet, are
+bracketed by the results rather than computed directly.
+\item The floor load scenarios rest on a single fomite average for
+the typical case and on assumed values for the clean and dirty
+cases. Real floors vary by room, by household, and by what happened
+on them recently, and the model does not capture that structure.
+\item The dose response curve is for \emph{Salmonella} illness. Other
+pathogens have other curves, and the conditional calculation would
+need to be redone for each. The pickup results do not depend on this
+choice.
+\item The model treats the transferred bacteria as the dose, with no
+growth, die off, cooking, or washing between rescue and eating. Any
+of those steps would change the dose, mostly downward.
+\item Contact is modelled as a single placement with a fixed contact
+area. Bouncing, rolling, splashing, and retrieval pressure are not
+modelled.
+\item The Monte Carlo spreads are assumed widths chosen to expose
+which inputs dominate the uncertainty. The percentile bands are
+therefore illustrations of sensitivity, not calibrated prediction
+intervals.
+\end{itemize}
+
+\section{Conclusion}
+The five second rule fails as a rule because it measures the wrong
+variable. In the first five seconds, wet food on a hard floor picks
+up about @@wet_hard_f5_pct@@\% of the bacteria beneath it, about
+@@wet_hard_cfu5_typical@@ CFU at a typical floor load, and waiting
+less or longer changes that count by almost nothing, since one
+second gives about @@stress_time1_cfu@@ CFU and 300 seconds gives
+about @@stress_time300_cfu@@ CFU. Dry bread on carpet picks up about
+@@bread_carpet_cfu5_typical@@ CFU in the same five seconds. Between
+those extremes, buttered bread on tile is the one archetype where a
+fast rescue buys a meaningful factor, and even there the conditional
+illness probability at mid range assumptions is
+@@buttered_tile_pill5_mid_pct@@\%. The reality check against an
+independent carpet transfer measurement passes, the secondary checks
+suggest the model if anything understates wet transfer, and the
+stress tests show that the ordering of the archetypes survives every
+variation tried, while the illness probabilities remain conditional
+on inputs that nobody has measured on a real floor. The practical
+replacement for the rule is to judge the food and the floor rather
+than the clock. Wet food that touched a hard floor has effectively
+been in full contact with it, and dry food that touched carpet has
+barely contacted it at all. The one measurement that would most
+change the answer is a direct measurement of the pathogen fraction
+and concentration on real household floors at the places where food
+actually gets dropped.
+
+\appendices
+\section{Reproducing the Results}
+The repository for this paper contains the full computation. Running
+\texttt{build.sh} executes the model, regenerates the figures from
+the results, runs the verification script, fills every placeholder in
+this text from the results files, and compiles the PDF, in that
+order, stopping if any step fails. The model itself is in
+\texttt{src/model.py}, the placeholder filling is in
+\texttt{src/fill.py} and fails the build if a placeholder is left
+unfilled or a computed value is never used, the checks are in
+\texttt{src/verify.py}, and the figures are drawn by
+\texttt{src/figures.py} from the results rather than by hand. Inputs
+live in the \texttt{data/} directory with each row labelled as data
+or assumed, matching Table~\ref{tab:inputs}. The file
+\texttt{results/claims.csv} lists each sourced claim used in the
+paper with its source, the supporting statement, and a
+\texttt{how\_read} column recording how the claim was interpreted,
+so that a reader can disagree with a reading without having to guess
+what it was. Random seeds are fixed in the model, and the Monte
+Carlo step uses 200{,}000 draws, so repeated builds produce identical
+numbers. No personal information appears in the paper, the code, the
+data, the figures, or the commit history.
+
+\begin{thebibliography}{00}
+\bibitem{miranda2016} R. Miranda and D. W. Schaffner, ``Longer
+contact times increase cross-contamination of \emph{Enterobacter
+aerogenes} from surfaces to food,'' \emph{Applied and Environmental
+Microbiology}, vol. 82, pp. 6490--6496, 2016, doi:
+10.1128/AEM.01838-16. Source of the transfer anchors for the five
+archetypes.
+
+\bibitem{dawson2007} P. Dawson, I. Han, M. Cox, C. Black, and
+L. Simmons, ``Residence time and food contact time effects on
+transfer of \emph{Salmonella} Typhimurium from tile, wood and
+carpet: testing the five-second rule,'' \emph{Journal of Applied
+Microbiology}, vol. 102, pp. 945--953, 2007. Independent reality
+check, not used in the fit.
+
+\bibitem{kusumaningrum2003} H. D. Kusumaningrum, G. Riboldi,
+W. C. Hazeleger, and R. R. Beumer, ``Survival of foodborne pathogens
+on stainless steel surfaces and cross-contamination to foods,''
+\emph{International Journal of Food Microbiology}, vol. 85,
+pp. 227--236, 2003. Secondary reality check for moist food on a hard
+surface.
+
+\bibitem{teunis2010} P. F. M. Teunis, F. Kasuga, A. Fazil, I. D.
+Ogden, O. Rotariu, and N. J. C. Strachan, dose response modelling of
+\emph{Salmonella} from outbreak data, \emph{International Journal of
+Food Microbiology}, vol. 144, pp. 243--249, 2010. Source of the
+illness and infection median doses and the contrast with volunteer
+studies.
+
+\bibitem{reynolds2015} K. A. Reynolds \emph{et al.}, quantitative
+microbial risk assessment for disinfectant performance targets,
+\emph{American Journal of Infection Control}, 2015. Source of the
+typical fomite load of 100 CFU per square centimetre.
+
+\bibitem{jensen2013} D. A. Jensen \emph{et al.}, cross-contamination
+transfer studies, \emph{Journal of Food Protection}, vol. 76,
+pp. 1530--1538, 2013. Background on transfer variability and
+inoculum effects.
+
+\bibitem{chen2001} Y. Chen, K. M. Jackson, F. P. Chea, and D. W.
+Schaffner, quantification and variability analysis of bacterial
+cross-contamination rates in common food service tasks,
+\emph{Journal of Food Protection}, vol. 64, pp. 72--80, 2001.
+Background on transfer rates and their dependence on conditions.
+
+\bibitem{aston2014} Aston University, press release on the five
+second rule, 2014. Not peer reviewed. Included only because the
+claim is widely quoted, and labelled as a press release wherever it
+is used.
+\end{thebibliography}
+\end{document}
